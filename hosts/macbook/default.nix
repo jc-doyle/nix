@@ -14,6 +14,7 @@
     ../../modules/home/editor.nix
     ../../modules/home/files.nix
     ../../modules/home/desktop.nix
+    ../../modules/home/browser.nix
   ];
 
   # Peripheral firmware (Wi-Fi/BT/camera) is loaded at boot from the ESP's
