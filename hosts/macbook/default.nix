@@ -4,6 +4,7 @@
     inputs.apple-silicon.nixosModules.apple-silicon-support
     ./hardware.nix # generated on the installer, see README
     ../../modules/base.nix
+    ../../modules/desktop.nix
     ../../users/jonty
   ];
 

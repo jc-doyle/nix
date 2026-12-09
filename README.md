@@ -32,8 +32,8 @@ The installer must be online. The repo must be committed and pushed.
 ```bash
 systemctl restart systemd-timesyncd     # a wrong clock breaks git/https
 nix --extra-experimental-features 'nix-command flakes' shell nixpkgs#git nixpkgs#just
-git clone <repo-url> /mnt/home/jonty/nixos
-cd /mnt/home/jonty/nixos
+git clone <repo-url> /mnt/home/jonty/nix
+cd /mnt/home/jonty/nix
 cp .env.example .env            # NIXOS_HOST=macbook, NIXOS_USER=jonty
 just install                    # add --max-jobs 1 if the kernel build is OOM-killed
 reboot
