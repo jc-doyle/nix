@@ -21,7 +21,8 @@
   hardware.asahi.enable = true;
 
   # Use the full panel, including the strip beside the notch (2560x1664 instead of 2560x1600).
-  boot.kernelParams = [ "apple_dcp.show_notch=1" ];
+  # The DCP driver is part of the appledrm module (the old apple_dcp name no longer exists).
+  boot.kernelParams = [ "appledrm.show_notch=1" ];
 
   # U-Boot cannot store EFI variables.
   boot.loader.systemd-boot.enable = true;
