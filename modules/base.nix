@@ -3,6 +3,7 @@
   nix.settings = {
     experimental-features = [ "nix-command" "flakes" ];
     auto-optimise-store = true;
+    use-xdg-base-directories = true; # ~/.local/state/nix instead of ~/.nix-profile, ~/.nix-defexpr
   };
   nix.gc = {
     automatic = true;
