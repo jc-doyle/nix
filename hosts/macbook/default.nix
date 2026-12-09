@@ -19,5 +19,5 @@
   networking.hostName = "macbook";
 
   # Filled in by `just install`. Never change it afterwards.
-  system.stateVersion = throw "system.stateVersion is set by: just install";
+  system.stateVersion = "27.05";
 }
