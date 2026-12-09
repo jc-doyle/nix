@@ -1,15 +1,12 @@
-{ inputs, pkgs, ... }:
+{ pkgs, ... }:
 {
-  imports = [ inputs.noctalia.nixosModules.default ];
-
   programs.niri.enable = true;
 
-  # Bar, launcher, notifications, lock screen, night light; started by niri (spawn-at-startup).
-  # recommendedServices: NetworkManager, Bluetooth, UPower, power profiles.
-  programs.noctalia = {
-    enable = true;
-    recommendedServices.enable = true;
-  };
+  # Services Noctalia's network, bluetooth, battery and power-profile widgets use.
+  # (NetworkManager is in base.nix.)
+  hardware.bluetooth.enable = true;
+  services.upower.enable = true;
+  services.power-profiles-daemon.enable = true;
 
   # Login screen (nixpkgs module): sets up greetd, Polkit and AccountsService.
   # Lists the niri session registered by programs.niri.
@@ -30,6 +27,7 @@
   };
 
   environment.systemPackages = with pkgs; [
+    noctalia # bar, launcher, notifications, lock screen; started by niri (spawn-at-startup)
     xwayland-satellite # niri starts it on demand for X11 apps
     bibata-cursors # used by niri and the greeter
   ];

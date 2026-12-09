@@ -15,5 +15,8 @@
 
   networking.networkmanager.enable = true;
 
+  # Compressed swap in RAM, so memory pressure doesn't end in killed builds.
+  zramSwap.enable = true;
+
   environment.systemPackages = with pkgs; [ git vim curl just ];
 }
