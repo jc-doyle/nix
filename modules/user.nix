@@ -1,8 +1,10 @@
-{ inputs, pkgs, ... }:
+# The one user (name set in flake.nix), plus home-manager. Hosts pick home modules via
+# home-manager.users.${user}.imports.
+{ inputs, pkgs, user, ... }:
 {
   imports = [ inputs.home-manager.nixosModules.home-manager ];
 
-  users.users.jonty = {
+  users.users.${user} = {
     isNormalUser = true;
     extraGroups = [ "wheel" "networkmanager" ];
     shell = pkgs.zsh;
@@ -17,7 +19,7 @@
   home-manager = {
     useGlobalPkgs = true;
     useUserPackages = true;
-    backupFileExtension = "hm-backup"; # move aside files that were there before (e.g. niri's default config)
-    users.jonty = ./home.nix;
+    backupFileExtension = "hm-backup"; # move aside files that were there before
+    users.${user}.imports = [ ./home ];
   };
 }

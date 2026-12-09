@@ -1,4 +1,4 @@
-# Plugins are linked here from nixpkgs by home-manager (see users/jonty/home.nix).
+# Plugins are linked here from nixpkgs by home-manager (see modules/home/shell.nix).
 ZPLUGINS="${XDG_DATA_HOME:-$HOME/.local/share}/zsh/plugins"
 mkdir -p "${XDG_CACHE_HOME:-$HOME/.cache}/zsh"
 

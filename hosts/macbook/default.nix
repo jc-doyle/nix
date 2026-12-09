@@ -1,16 +1,27 @@
-{ inputs, ... }:
+{ inputs, user, ... }:
 {
   imports = [
     inputs.apple-silicon.nixosModules.apple-silicon-support
     ./hardware.nix # generated on the installer, see README
     ../../modules/base.nix
     ../../modules/desktop.nix
-    ../../users/jonty
+    ../../modules/user.nix
+  ];
+
+  home-manager.users.${user}.imports = [
+    ../../modules/home/shell.nix
+    ../../modules/home/terminal.nix
+    ../../modules/home/editor.nix
+    ../../modules/home/files.nix
+    ../../modules/home/desktop.nix
   ];
 
   # Peripheral firmware (Wi-Fi/BT/camera) is loaded at boot from the ESP's
   # vendorfw/firmware.cpio. Leave peripheralFirmwareDirectory unset.
   hardware.asahi.enable = true;
+
+  # Use the full panel, including the strip beside the notch (2560x1664 instead of 2560x1600).
+  boot.kernelParams = [ "apple_dcp.show_notch=1" ];
 
   # U-Boot cannot store EFI variables.
   boot.loader.systemd-boot.enable = true;

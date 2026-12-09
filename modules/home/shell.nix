@@ -1,31 +1,19 @@
-{ config, pkgs, osConfig, ... }:
+# zsh with plugins from nixpkgs, plus everyday CLI tools.
+{ pkgs, link, ... }:
 let
-  # Live links into the repo checkout: edits apply immediately, no rebuild.
-  dotfiles = "${config.home.homeDirectory}/nix/users/jonty/dotfiles";
-  link = name: config.lib.file.mkOutOfStoreSymlink "${dotfiles}/${name}";
-
   # Pure without its initial blank line (same patch the old install.zsh applied).
   pure = pkgs.pure-prompt.overrideAttrs {
     postPatch = "sed -i '/spacious/{n;s/print//}' pure.zsh";
   };
 in
 {
-  # Set once per machine at first activation, like the system's. Never change it afterwards.
-  home.stateVersion = osConfig.system.stateVersion;
-
   home.packages = with pkgs; [
-    kitty
-    playerctl
-    brightnessctl
     fzf
+    ripgrep
+    fd
   ];
 
-  xdg.configFile = {
-    "niri".source = link "niri";
-    "kitty".source = link "kitty";
-    "noctalia/config.toml".source = link "noctalia/config.toml";
-    "zsh".source = link "zsh";
-  };
+  xdg.configFile."zsh".source = link "zsh";
 
   # zsh reads ~/.zshenv first: point it at ~/.config/zsh and load the environment.
   home.file.".zshenv".text = ''
@@ -33,7 +21,7 @@ in
     source "$ZDOTDIR/env.zsh"
   '';
 
-  # Plugins from nixpkgs, sourced by settings.zsh from ~/.local/share/zsh/plugins.
+  # Sourced by settings.zsh from ~/.local/share/zsh/plugins.
   xdg.dataFile = {
     "zsh/plugins/pure".source = "${pure}/share/zsh/site-functions";
     "zsh/plugins/zsh-vi-mode".source = "${pkgs.zsh-vi-mode}/share/zsh-vi-mode";

@@ -1,0 +1,8 @@
+// Default per-host settings. A host replaces this file with hosts/<host>/dotfiles/niri/host.kdl.
+
+layout {
+    // Room for the noctalia bar.
+    struts {
+        top 27
+    }
+}

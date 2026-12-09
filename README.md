@@ -3,11 +3,16 @@
 NixOS config. One host for now: `macbook` (M2 MacBook Air, Asahi, dual-boot with macOS).
 
 ```
-flake.nix                    inputs + nixosConfigurations
-hosts/<host>/                hardware, boot, hostname, stateVersion
-modules/base.nix             nix settings, locale, network
-users/jonty/                 user account
-scripts/validate.sh          checks NIXOS_HOST / NIXOS_USER
+flake.nix                    inputs, the one user, one line per host
+hosts/<host>/                hardware, boot, hostname, stateVersion, chosen modules
+hosts/<host>/dotfiles/       per-host replacements, same paths as dotfiles/
+modules/base.nix             nix settings, locale, network, swap
+modules/desktop.nix          niri, noctalia, greeter, audio, bluetooth, fonts
+modules/user.nix             the user account + home-manager
+modules/home/                shell, terminal, editor, files, desktop (home-manager)
+dotfiles/                    native configs, live-linked into ~/.config
+pkgs/                        local packages (Iosevka Custom)
+scripts/validate.sh          checks NIXOS_HOST
 scripts/install.sh           first install of any host (just install)
 scripts/<host>/preflight.sh  optional host-specific install checks
 .env.example                 per-machine settings; copy to .env (gitignored)
@@ -16,7 +21,7 @@ justfile                     install + day-to-day rebuild commands
 
 ## Rules
 
-1. Hosts hold hardware and per-machine facts; modules hold anything reusable; users hold identity and dotfiles.
+1. Hosts hold hardware, per-machine facts and the list of modules they use; modules hold anything reusable; dotfiles hold native configs.
 2. Importing a module enables it. No `enable` flags.
 3. Hardware inputs (e.g. `apple-silicon`) are only used in their host.
 4. Dotfiles stay in their native formats; convert to Nix only when it earns it.
@@ -34,7 +39,7 @@ systemctl restart systemd-timesyncd     # a wrong clock breaks git/https
 nix --extra-experimental-features 'nix-command flakes' shell nixpkgs#git nixpkgs#just
 git clone <repo-url> /mnt/home/jonty/nix
 cd /mnt/home/jonty/nix
-cp .env.example .env            # NIXOS_HOST=macbook, NIXOS_USER=jonty
+echo NIXOS_HOST=macbook > .env
 just install                    # add --max-jobs 1 if the kernel build is OOM-killed
 reboot
 ```
@@ -57,8 +62,9 @@ likely compile locally; expect a long build.
   ```
 - From the repo: `just check`, `just build` (shows the diff), `just test` (reverts on reboot),
   `just switch`, `just rollback`, `just update` (refuses with uncommitted changes).
-- `just build|test|switch` first run `scripts/validate.sh`: `NIXOS_HOST`/`NIXOS_USER` must be set,
-  exist in `hosts/` and `users/`, the host must import the user, and the host must match this machine.
+- `just build|test|switch` first run `scripts/validate.sh`: `NIXOS_HOST` must be set, exist in `hosts/`,
+  and match this machine.
+- The repo must live at `~/nix`: dotfiles are live-linked from there.
 - Bad boot: pick an older generation in the systemd-boot menu.
 
 ## Never

@@ -6,7 +6,7 @@ host := env("NIXOS_HOST", "")
 default:
     @just --list
 
-# Check NIXOS_HOST / NIXOS_USER (host must match this machine)
+# Check NIXOS_HOST (must match this machine)
 validate:
     @bash scripts/validate.sh
 

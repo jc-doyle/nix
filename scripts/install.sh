@@ -3,8 +3,8 @@
 #
 # Never partitions, formats or mounts anything. Expects:
 #   - the new root filesystem mounted at /mnt (plus /boot etc. as the host needs)
-#   - this repo cloned under /mnt/home/$NIXOS_USER/
-#   - .env with NIXOS_HOST and NIXOS_USER
+#   - this repo cloned to /mnt/home/<user>/nix (<user> is set in flake.nix)
+#   - .env with NIXOS_HOST
 # Host-specific checks live in scripts/$NIXOS_HOST/preflight.sh (optional).
 #
 # Extra arguments go to nixos-install, e.g. --max-jobs 1
@@ -14,7 +14,6 @@ REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 "$REPO/scripts/validate.sh" --install
 
 HOST=$NIXOS_HOST
-USER_NAME=$NIXOS_USER
 export ROOT=/mnt
 NIX=(nix --extra-experimental-features 'nix-command flakes')
 
@@ -23,8 +22,7 @@ info() { echo "==> $*"; }
 
 # --- preflight checks (read-only) -------------------------------------------
 command -v git >/dev/null || die "git missing: ${NIX[*]} shell nixpkgs#git"
-[[ $REPO == "$ROOT"/home/$USER_NAME/* ]] \
-  || die "repo is at $REPO; clone it under $ROOT/home/$USER_NAME/"
+[[ $REPO == "$ROOT"/home/*/nix ]] || die "repo is at $REPO; clone it to $ROOT/home/<user>/nix"
 findmnt -n --mountpoint "$ROOT" >/dev/null || die "nothing mounted at $ROOT"
 
 preflight=$REPO/scripts/$HOST/preflight.sh
@@ -65,8 +63,13 @@ git add -A   # flakes only see tracked files
 info "evaluating configuration"
 cfg=".#nixosConfigurations.$HOST.config"
 "${NIX[@]}" eval --raw "$cfg.system.build.toplevel.drvPath" >/dev/null
-[[ $("${NIX[@]}" eval "$cfg.users.users.$USER_NAME.isNormalUser") == true ]] \
-  || die "$HOST does not define a normal user '$USER_NAME'"
+
+# The user comes from flake.nix; read it back from the config rather than duplicating it.
+USER_NAME=$("${NIX[@]}" eval --raw "$cfg.home-manager.users" \
+  --apply 'u: builtins.concatStringsSep " " (builtins.attrNames u)')
+[[ $USER_NAME =~ ^[a-z][a-z0-9-]*$ ]] || die "expected exactly one user in $HOST, got '$USER_NAME'"
+# Dotfiles are live-linked from ~/nix, so the clone must be exactly there.
+[[ $REPO == "$ROOT/home/$USER_NAME/nix" ]] || die "repo is at $REPO; clone it to $ROOT/home/$USER_NAME/nix"
 echo
 
 cat <<MSG

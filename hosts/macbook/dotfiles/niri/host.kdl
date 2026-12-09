@@ -1,0 +1,8 @@
+// macbook: full panel (apple_dcp.show_notch=1). The noctalia bar fills the 32px notch row,
+// so windows start just below it.
+
+layout {
+    struts {
+        top 32
+    }
+}

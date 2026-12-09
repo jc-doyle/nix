@@ -11,11 +11,19 @@
     };
   };
 
-  outputs = { nixpkgs, ... }@inputs: {
-    # Platform comes from nixpkgs.hostPlatform in the host's hardware.nix.
-    nixosConfigurations.macbook = nixpkgs.lib.nixosSystem {
-      specialArgs = { inherit inputs; };
-      modules = [ ./hosts/macbook ];
+  outputs =
+    { nixpkgs, ... }@inputs:
+    let
+      user = "jonty"; # the one user on every host (scripts read it from the built config)
+      mkHost =
+        host:
+        nixpkgs.lib.nixosSystem {
+          # Platform comes from nixpkgs.hostPlatform in the host's hardware.nix.
+          specialArgs = { inherit inputs user; };
+          modules = [ ./hosts/${host} ];
+        };
+    in
+    {
+      nixosConfigurations.macbook = mkHost "macbook";
     };
-  };
 }

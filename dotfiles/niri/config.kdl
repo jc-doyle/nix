@@ -52,10 +52,6 @@ layout {
         offset x=0 y=1
         color "#000000"
     }
-
-    struts {
-        top 27
-    }
 }
 
 gestures {
@@ -139,3 +135,6 @@ overview {
 }
 
 include "keybinds.kdl"
+
+// Per-host settings (outputs, struts). Replaced on a host by hosts/<host>/dotfiles/niri/host.kdl.
+include "host.kdl"
