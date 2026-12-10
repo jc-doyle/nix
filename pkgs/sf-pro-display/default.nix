@@ -1,20 +1,19 @@
+# Apple re-releases at the same URL; update the hash when the download changes.
 {
-  lib,
   fetchurl,
   runCommand,
-  unzip,
+  _7zz,
+  cpio,
 }:
 let
   src = fetchurl {
-    url = "https://raw.githubusercontent.com/hesprs/hesprs/7664712f6e0c9ab33247a427969d9d4d3efe50e9/nixos/packages/sf-pro-display/sf-display.zip";
-    hash = "sha256-Vp8j4/i82rcJgkr1trbfpKSqmGTktANLcJcLSO428vI=";
+    url = "https://devimages-cdn.apple.com/design/resources/download/SF-Pro.dmg";
+    hash = "sha256-CtitFyghLPSBIGyYseX4r+bo2XPhTRw30SXW5Uma1u0=";
   };
 in
-runCommand "sf-pro-display"
-  {
-    nativeBuildInputs = [ unzip ];
-    meta.license = lib.licenses.unfree;
-  }
-  ''
-    unzip -j ${src} '*.OTF' -d $out/share/fonts/opentype
-  ''
+runCommand "sf-pro-display" { nativeBuildInputs = [ _7zz cpio ]; } ''
+  7zz x ${src} SFProFonts.pkg
+  7zz x SFProFonts.pkg SFProFontsPackage.pkg/Payload
+  gzip -dc SFProFontsPackage.pkg/Payload | cpio -idm --quiet '*/SF-Pro-Display-*'
+  install -Dm444 -t $out/share/fonts/opentype Library/Fonts/SF-Pro-Display-*.otf
+''

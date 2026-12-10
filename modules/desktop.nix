@@ -32,8 +32,6 @@
     bibata-cursors # used by niri and the greeter
   ];
 
-  nixpkgs.config.allowUnfreePredicate = pkg: pkgs.lib.getName pkg == "sf-pro-display";
-
   fonts = {
     enableDefaultPackages = true;
     packages = [
