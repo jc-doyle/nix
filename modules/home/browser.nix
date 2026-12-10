@@ -1,7 +1,5 @@
-# Browsers, all from nixpkgs (built by Hydra, so they download from the cache).
-{ pkgs, ... }:
+{ config, pkgs, ... }:
 let
-  # Installed by Firefox itself from addons.mozilla.org on start, and kept installed.
   addon = slug: {
     install_url = "https://addons.mozilla.org/firefox/downloads/latest/${slug}/latest.xpi";
     installation_mode = "force_installed";
@@ -10,7 +8,7 @@ let
 in
 {
   programs.firefox = {
-    enable = true; # plain firefox: free source build (firefox-bin is unfree and not cached)
+    enable = true;
 
     policies.ExtensionSettings = {
       ${folklore} = addon "folklore-theme";
@@ -21,8 +19,18 @@ in
 
     profiles.default.settings = {
       "extensions.activeThemeID" = folklore; # installing a theme doesn't switch to it
+
+      "sidebar.revamp" = true;
+      "sidebar.verticalTabs" = true;
+
+      "browser.download.folderList" = 2; # 2 = custom dir
+      "browser.download.dir" = "${config.home.homeDirectory}/downloads";
+      "browser.download.useDownloadDir" = true;
     };
   };
 
-  home.packages = [ pkgs.ladybird ];
+  home.packages = with pkgs; [
+    ungoogled-chromium
+    ladybird
+  ];
 }
