@@ -1,8 +1,6 @@
 local M = {}
 local api = vim.api
 
-local os_shell = '/bin/zsh'
-
 local terminal = {
 	bufnum = nil,
 	window = nil,
@@ -21,7 +19,7 @@ function M.is_open()
 end
 
 local function create()
-	vim.fn.termopen(os_shell)
+	vim.fn.jobstart(vim.o.shell, { term = true })
 end
 
 local function create_or_show()

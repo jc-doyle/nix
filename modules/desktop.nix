@@ -32,17 +32,20 @@
     bibata-cursors # used by niri and the greeter
   ];
 
+  nixpkgs.config.allowUnfreePredicate = pkg: pkgs.lib.getName pkg == "sf-pro-display";
+
   fonts = {
-    enableDefaultPackages = true; # fallback coverage (symbols, other scripts)
+    enableDefaultPackages = true;
     packages = [
       (pkgs.callPackage ../pkgs/iosevka-custom { })
-      pkgs.nerd-fonts.symbols-only # icon glyphs as a fallback, no patched font needed
+      (pkgs.callPackage ../pkgs/sf-pro-display { })
+      pkgs.nerd-fonts.symbols-only # icons for SF Pro Display text
       pkgs.noto-fonts-color-emoji
     ];
     fontconfig.defaultFonts = {
       monospace = [ "Iosevka Custom" ];
-      sansSerif = [ "Iosevka Custom" ];
-      serif = [ "Iosevka Custom" ];
+      sansSerif = [ "SF Pro Display" ];
+      serif = [ "SF Pro Display" ];
       emoji = [ "Noto Color Emoji" ];
     };
   };

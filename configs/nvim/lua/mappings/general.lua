@@ -50,8 +50,8 @@ m('n', '<C-Enter>', 'lua require "utils.terminal".toggle()')
 m('t', '<C-Enter>', 'lua require "utils.terminal".toggle()')
 -- map('t', '<leader>q', 'lua require "utils.terminal".toggle()')
 
-m('n', '<C-Bslash>', 'lua require "utils.shell".toggle()')
-m('t', '<C-Bslash>', 'lua require "utils.shell".toggle()')
+m('n', '<C-Bslash>', 'lua require "utils.terminal".toggle()')
+m('t', '<C-Bslash>', 'lua require "utils.terminal".toggle()')
 
 -- map('t', '<leader>D', 'lua require "dap".step_over()')
 m('t', '<C-n>', 'stopinsert')

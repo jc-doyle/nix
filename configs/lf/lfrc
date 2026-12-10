@@ -13,7 +13,7 @@ map gf cd ~/personal/finances
 map gd cd ~/downloads
 
 map g<gt> cd ~/.config
-map g. cd ~/nix/dotfiles
+map g. cd ~/nix/configs
 map gn cd ~/nix
 map gN cd ~/.config/nvim/lua
 

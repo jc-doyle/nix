@@ -12,13 +12,13 @@ in
   home.preferXdgDirectories = true;
 
   # link "nvim": live link into the repo checkout (edits apply immediately, no rebuild).
-  # hosts/<host>/dotfiles/<name> replaces dotfiles/<name> on that host.
+  # hosts/<host>/configs/<name> replaces configs/<name> on that host.
   _module.args.link =
     name:
     config.lib.file.mkOutOfStoreSymlink (
-      if builtins.pathExists ../../hosts/${host}/dotfiles/${name} then
-        "${repo}/hosts/${host}/dotfiles/${name}"
+      if builtins.pathExists ../../hosts/${host}/configs/${name} then
+        "${repo}/hosts/${host}/configs/${name}"
       else
-        "${repo}/dotfiles/${name}"
+        "${repo}/configs/${name}"
     );
 }

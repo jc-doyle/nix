@@ -5,12 +5,12 @@ NixOS config. One host for now: `macbook` (M2 MacBook Air, Asahi, dual-boot with
 ```
 flake.nix                    inputs, the one user, one line per host
 hosts/<host>/                hardware, boot, hostname, stateVersion, chosen modules
-hosts/<host>/dotfiles/       per-host replacements, same paths as dotfiles/
+hosts/<host>/configs/        per-host replacements, same paths as configs/
 modules/base.nix             nix settings, locale, network, swap
 modules/desktop.nix          niri, noctalia, greeter, audio, bluetooth, fonts
 modules/user.nix             the user account + home-manager
 modules/home/                shell, terminal, editor, files, desktop (home-manager)
-dotfiles/                    native configs, live-linked into ~/.config
+configs/                     native configs, live-linked into ~/.config
 pkgs/                        local packages (Iosevka Custom)
 scripts/validate.sh          checks NIXOS_HOST
 scripts/install.sh           first install of any host (just install)
@@ -21,10 +21,10 @@ justfile                     install + day-to-day rebuild commands
 
 ## Rules
 
-1. Hosts hold hardware, per-machine facts and the list of modules they use; modules hold anything reusable; dotfiles hold native configs.
+1. Hosts hold hardware, per-machine facts and the list of modules they use; modules hold anything reusable; configs/ holds native config files.
 2. Importing a module enables it. No `enable` flags.
 3. Hardware inputs (e.g. `apple-silicon`) are only used in their host.
-4. Dotfiles stay in their native formats; convert to Nix only when it earns it.
+4. Configs stay in their native formats; convert to Nix only when it earns it.
 5. Flakes only see tracked files: `git add` new files before building.
 6. Never change `stateVersion`.
 7. Nothing secret or proprietary in the repo. Apple firmware is loaded from the ESP at boot.
@@ -64,7 +64,7 @@ likely compile locally; expect a long build.
   `just switch`, `just rollback`, `just update` (refuses with uncommitted changes).
 - `just build|test|switch` first run `scripts/validate.sh`: `NIXOS_HOST` must be set, exist in `hosts/`,
   and match this machine.
-- The repo must live at `~/nix`: dotfiles are live-linked from there.
+- The repo must live at `~/nix`: configs are live-linked from there.
 - Bad boot: pick an older generation in the systemd-boot menu.
 
 ## Never

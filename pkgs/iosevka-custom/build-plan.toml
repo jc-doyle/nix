@@ -24,7 +24,7 @@ menu = 400
 css = 400
 
 [buildPlans.iosevka-custom.weights.semibold]
-shape = 600
+shape = 500
 menu = 600
 css = 600
 
@@ -34,7 +34,7 @@ menu = 700
 css = 700
 
 [buildPlans.iosevka-custom.widths.Normal]
-shape = 600
+shape = 500
 menu = 5
 css = "normal"
 
