@@ -15,9 +15,13 @@
   i18n.defaultLocale = "en_US.UTF-8";
 
   networking.networkmanager.enable = true;
+  systemd.services.NetworkManager-wait-online.enable = false;
 
   # Compressed swap in RAM, so memory pressure doesn't end in killed builds.
   zramSwap.enable = true;
+
+  # runs prebuilt binaries (uv's pythons, npm packages)
+  programs.nix-ld.enable = true;
 
   environment.systemPackages = with pkgs; [ git vim curl just ];
 }

@@ -9,12 +9,11 @@
   ];
 
   home-manager.users.${user}.imports = [
-    ../../modules/home/shell.nix
     ../../modules/home/terminal.nix
-    ../../modules/home/editor.nix
     ../../modules/home/files.nix
     ../../modules/home/desktop.nix
     ../../modules/home/browser.nix
+    ../../modules/home/develop.nix
   ];
 
   # Peripheral firmware (Wi-Fi/BT/camera) is loaded at boot from the ESP's
@@ -28,6 +27,7 @@
   # U-Boot cannot store EFI variables.
   boot.loader.systemd-boot.enable = true;
   boot.loader.systemd-boot.configurationLimit = 10;
+  boot.loader.timeout = 1;
   boot.loader.efi.canTouchEfiVariables = false;
 
   networking.hostName = "macbook";

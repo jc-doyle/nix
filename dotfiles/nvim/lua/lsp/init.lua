@@ -1,13 +1,12 @@
 local SERVERS = {
   "lua_ls",
-  "basedpyright",
-  "ruff",
+  "ty",
   "just",
   "emmet_language_server",
   "docker_compose_language_service",
   "dockerls",
   "jsonls",
-  "tsc", -- TypeScript 7 native server (tsc --lsp); a project's node_modules tsc wins
+  "tsc",
   "svelte",
   "bashls",
   "clangd",
@@ -15,7 +14,6 @@ local SERVERS = {
   "rust_analyzer",
   "nil_ls",
 }
-
 
 local capabilities = vim.tbl_deep_extend("force",
   vim.lsp.protocol.make_client_capabilities(),
@@ -58,5 +56,4 @@ local setup_servers = function(servers)
   end
 end
 
--- Servers come from nixpkgs (modules/home/editor.nix), not Mason.
 setup_servers(SERVERS)

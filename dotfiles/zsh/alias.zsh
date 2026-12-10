@@ -3,12 +3,12 @@ alias A="cat -s $ZDOTDIR/alias.zsh"
 
 # Key Files
 alias todo='nvim ~/university/TODO.md'
-alias hist='nvim ~/.cache/zsh/history'
+alias hist='nvim $HISTFILE'
 alias af='nvim $ZDOTDIR/alias.zsh'
 alias al='nvim $ZDOTDIR/alias.zsh'
 alias ki='nvim ~/.config/kitty/kitty.conf'
 alias zs='nvim $ZDOTDIR/settings.zsh'
-alias ze='nvim $ZDOTDIR/env.zsh'
+alias ze='nvim ~/nix/modules/home/develop.nix'
 alias lfrc='nvim ~/.config/lf/lfrc'
 alias ni='nvim ~/.config/niri/config.kdl'
 

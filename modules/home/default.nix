@@ -8,6 +8,9 @@ in
   # Set once per machine at first activation, like the system's. Never change it afterwards.
   home.stateVersion = osConfig.system.stateVersion;
 
+  xdg.enable = true;
+  home.preferXdgDirectories = true;
+
   # link "nvim": live link into the repo checkout (edits apply immediately, no rebuild).
   # hosts/<host>/dotfiles/<name> replaces dotfiles/<name> on that host.
   _module.args.link =

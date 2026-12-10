@@ -14,6 +14,13 @@
   programs.zsh = {
     enable = true;
     enableGlobalCompInit = false;
+    # zsh config in ~/.config/zsh, environment from home.sessionVariables / home.sessionPath
+    shellInit = ''
+      export ZDOTDIR="$HOME/.config/zsh"
+      hm_vars="/etc/profiles/per-user/$USER/etc/profile.d/hm-session-vars.sh"
+      [ -r "$hm_vars" ] && . "$hm_vars"
+      unset hm_vars
+    '';
   };
 
   home-manager = {

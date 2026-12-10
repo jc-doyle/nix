@@ -1,12 +1,11 @@
-# Plugins are linked here from nixpkgs by home-manager (see modules/home/shell.nix).
-ZPLUGINS="${XDG_DATA_HOME:-$HOME/.local/share}/zsh/plugins"
-mkdir -p "${XDG_CACHE_HOME:-$HOME/.cache}/zsh"
+ZPLUGINS="$XDG_DATA_HOME/zsh/plugins"
+mkdir -p "$XDG_STATE_HOME/zsh" "$XDG_CACHE_HOME/zsh"
 
 # History
 # To clear duplicates run [awk '!seen[$0]++' filename]
 HISTSIZE=10000000
 SAVEHIST=10000000
-HISTFILE="${XDG_CACHE_HOME:-$HOME/.cache}/zsh/history"
+HISTFILE="$XDG_STATE_HOME/zsh/history"
 setopt INC_APPEND_HISTORY
 
 # General
@@ -34,7 +33,7 @@ zstyle :prompt:pure:host color red
 autoload -U compinit
 zstyle ':completion:*' menu select
 zmodload zsh/complist
-compinit -d "${XDG_CACHE_HOME:-$HOME/.cache}/zsh/zcompdump"
+compinit -d "$XDG_CACHE_HOME/zsh/zcompdump"
 _comp_options+=(globdots)		# Include hidden files.
 
 # Use vim keys in tab complete menu:
@@ -51,15 +50,17 @@ bindkey '^[[A' history-substring-search-up
 bindkey '^[[B' history-substring-search-down
 bindkey '^[[Z' vi-up-line-or-history
 
-# Less Colors
-export LESS=-R
-export LESS_TERMCAP_mb=$'\e[1;34m'
-export LESS_TERMCAP_md=$'\e[3;34m'
-export LESS_TERMCAP_me=$'\e[0m'
-export LESS_TERMCAP_se=$'\e[0m'
-export LESS_TERMCAP_so=$'\e[0;95m'
-export LESS_TERMCAP_ue=$'\e[0m'
-export LESS_TERMCAP_us=$'\e[1;32m'
+# Man page colors, kept out of the exported environment
+man() {
+  LESS_TERMCAP_mb=$'\e[1;34m' \
+  LESS_TERMCAP_md=$'\e[3;34m' \
+  LESS_TERMCAP_me=$'\e[0m' \
+  LESS_TERMCAP_se=$'\e[0m' \
+  LESS_TERMCAP_so=$'\e[0;95m' \
+  LESS_TERMCAP_ue=$'\e[0m' \
+  LESS_TERMCAP_us=$'\e[1;32m' \
+  command man "$@"
+}
 
 #Vi Mode
 ZVM_VI_HIGHLIGHT_BACKGROUND=#3A4458
