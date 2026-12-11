@@ -7,7 +7,7 @@ flake.nix                    inputs, the one user, one line per host
 hosts/<host>/                hardware, boot, hostname, stateVersion, chosen modules
 hosts/<host>/configs/        per-host replacements, same paths as configs/
 modules/base.nix             nix settings, locale, network, swap
-modules/desktop.nix          niri, noctalia, greeter, audio, bluetooth, fonts
+modules/desktop.nix          umbriel (niri kept, off), noctalia, greeter, audio, bluetooth, fonts
 modules/user.nix             the user account + home-manager
 modules/home/                shell, terminal, editor, files, desktop (home-manager)
 configs/                     native configs, live-linked into ~/.config

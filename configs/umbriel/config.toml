@@ -1,0 +1,70 @@
+[include]
+files = ["keybinds.toml", "host.toml"]
+
+[general]
+autostart = ["noctalia"]
+
+[input.keyboard]
+options = "caps:swapescape,altwin:menu_win"
+numlock_toggle = true
+repeat_delay = 220
+repeat_rate = 40
+
+[input.touchpad]
+tap = true
+disable_while_typing = true
+accel_profile = "flat"
+click_method = "clickfinger"
+
+[input.focus]
+follows_mouse = "sloppy"
+follows_mouse_max_scroll = 0.3
+
+[input.cursor]
+theme = "Bibata-Modern-Ice"
+size = 23
+hide_when_typing = true
+hide_timeout_ms = 5000
+
+[layout]
+gap = 5
+extent_presets = [0.5, 1.0]
+
+[layout.scrolling]
+default_extent_fraction = 0.5
+center_focused = "never"
+
+[appearance]
+prefer_no_csd = true
+border_width = 0
+corner_radius = 5
+
+[appearance.shadow]
+enabled = true
+softness = 3
+offset_x = 0
+offset_y = 1
+
+[colors]
+shadow = "#000000FF"
+
+[hot_corners.top_left]
+enabled = false
+
+[[window_rule]]
+match.is_focused = false
+opacity = 0.9
+
+[[window_rule]]
+match.app_id = "(firefox|chromium-browser|helium)$"
+default_scrolling_extent = 1.0
+
+[[window_rule]]
+match.title = "^(Picture-in-Picture|Picture in picture)$"
+default_floating = true
+default_position = { x = 20, y = 20, anchor = "bottom_right" }
+
+[[window_rule]]
+match.app_id = "^dev.noctalia.Noctalia$"
+default_floating = true
+default_floating_size_px = { width = 1020, height = 900 }

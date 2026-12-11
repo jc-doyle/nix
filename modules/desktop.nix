@@ -1,6 +1,7 @@
 { pkgs, ... }:
 {
-  programs.niri.enable = true;
+  programs.umbriel.enable = true;
+  programs.niri.enable = false; # configs/niri kept for switching back
 
   # Services Noctalia's network, bluetooth, battery and power-profile widgets use.
   # (NetworkManager is in base.nix.)
@@ -9,7 +10,6 @@
   services.power-profiles-daemon.enable = true;
 
   # Login screen (nixpkgs module): sets up greetd, Polkit and AccountsService.
-  # Lists the niri session registered by programs.niri.
   services.displayManager.noctalia-greeter = {
     enable = true;
     cursorTheme = {
@@ -27,9 +27,9 @@
   };
 
   environment.systemPackages = with pkgs; [
-    noctalia # bar, launcher, notifications, lock screen; started by niri (spawn-at-startup)
-    xwayland-satellite # niri starts it on demand for X11 apps
-    bibata-cursors # used by niri and the greeter
+    noctalia # bar, launcher, notifications, lock screen; started by umbriel (autostart)
+    xwayland-satellite # X11 apps under niri; umbriel runs Xwayland itself
+    bibata-cursors
   ];
 
   fonts = {
