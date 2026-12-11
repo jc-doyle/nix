@@ -5,52 +5,25 @@ let
   pure = pkgs.pure-prompt.overrideAttrs {
     postPatch = "sed -i '/spacious/{n;s/print//}' pure.zsh";
   };
+  lsp = import ../../lib/lsp.nix pkgs;
 in
 {
-  home.packages = with pkgs; [
-    fzf
-    ripgrep
-    fd
+  home.packages =
+    import ../../lib/toolchains.nix pkgs
+    ++ lsp.packages
+    ++ (with pkgs; [
+      fzf
+      ripgrep
+      fd
 
-    gcc
-    gnumake
-    cmake
-    pkg-config
-    python3
-    uv
-    nodejs
-    bun
-    rustc
-    cargo
-    clippy
-    rustfmt
-    go
+      neovim
+      tree-sitter
 
-    neovim
-    tree-sitter
-
-    lua-language-server
-    ty
-    just-lsp
-    emmet-language-server
-    docker-compose-language-service
-    dockerfile-language-server
-    vscode-langservers-extracted
-    typescript
-    svelte-language-server
-    bash-language-server
-    shellcheck
-    clang-tools
-    gopls
-    rust-analyzer
-    nil
-    nixfmt
-
-    biome
-    prettierd
-    ruff
-    shfmt
-  ];
+      biome
+      prettierd
+      ruff
+      shfmt
+    ]);
 
   home.sessionVariables = with config.xdg; {
     EDITOR = "nvim";
@@ -80,6 +53,7 @@ in
     "zsh".source = link "zsh";
     "nvim".source = link "nvim";
     "npm".source = link "npm";
+    "lsp/servers.json".source = lsp.json;
   };
 
   xdg.dataFile = {

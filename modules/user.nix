@@ -26,6 +26,7 @@
   home-manager = {
     useGlobalPkgs = true;
     useUserPackages = true;
+    extraSpecialArgs = { inherit inputs; };
     backupFileExtension = "hm-backup"; # move aside files that were there before
     users.${user}.imports = [ ./home ];
   };
