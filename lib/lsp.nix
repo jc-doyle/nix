@@ -10,18 +10,48 @@ let
     tsc = {
       packages = [ typescript ];
       agent = {
-        cmd = [ "tsc" "--lsp" "--stdio" ];
-        files = [ ".ts" ".tsx" ".js" ".jsx" ".mjs" ".cjs" ".mts" ".cts" ];
-        root_markers = [ "tsconfig.json" "jsconfig.json" "package.json" ".git" ];
+        cmd = [
+          "tsc"
+          "--lsp"
+          "--stdio"
+        ];
+        files = [
+          ".ts"
+          ".tsx"
+          ".js"
+          ".jsx"
+          ".mjs"
+          ".cjs"
+          ".mts"
+          ".cts"
+        ];
+        root_markers = [
+          "tsconfig.json"
+          "jsconfig.json"
+          "package.json"
+          ".git"
+        ];
       };
     };
 
     ty = {
       packages = [ ty ];
       agent = {
-        cmd = [ "ty" "server" ];
-        files = [ ".py" ".pyi" ];
-        root_markers = [ "ty.toml" "pyproject.toml" "setup.py" "requirements.txt" ".git" ];
+        cmd = [
+          "ty"
+          "server"
+        ];
+        files = [
+          ".py"
+          ".pyi"
+        ];
+        root_markers = [
+          "ty.toml"
+          "pyproject.toml"
+          "setup.py"
+          "requirements.txt"
+          ".git"
+        ];
       };
     };
 
@@ -30,7 +60,11 @@ let
       agent = {
         cmd = [ "gopls" ];
         files = [ ".go" ];
-        root_markers = [ "go.work" "go.mod" ".git" ];
+        root_markers = [
+          "go.work"
+          "go.mod"
+          ".git"
+        ];
       };
     };
 
@@ -44,7 +78,10 @@ let
     };
 
     nil_ls = {
-      packages = [ nil nixfmt ];
+      packages = [
+        nil
+        nixfmt
+      ];
       config.settings.nil = {
         formatting.command = [ "nixfmt" ];
         nix.flake.autoArchive = true;
@@ -52,7 +89,10 @@ let
       agent = {
         cmd = [ "nil" ];
         files = [ ".nix" ];
-        root_markers = [ "flake.nix" ".git" ];
+        root_markers = [
+          "flake.nix"
+          ".git"
+        ];
       };
     };
 
@@ -60,16 +100,35 @@ let
       packages = [ clang-tools ];
       agent = {
         cmd = [ "clangd" ];
-        files = [ ".c" ".h" ".cc" ".cpp" ".hpp" ];
-        root_markers = [ "compile_commands.json" ".clangd" ".git" ];
+        files = [
+          ".c"
+          ".h"
+          ".cc"
+          ".cpp"
+          ".hpp"
+        ];
+        root_markers = [
+          "compile_commands.json"
+          ".clangd"
+          ".git"
+        ];
       };
     };
 
     bashls = {
-      packages = [ bash-language-server shellcheck ];
+      packages = [
+        bash-language-server
+        shellcheck
+      ];
       agent = {
-        cmd = [ "bash-language-server" "start" ];
-        files = [ ".sh" ".bash" ];
+        cmd = [
+          "bash-language-server"
+          "start"
+        ];
+        files = [
+          ".sh"
+          ".bash"
+        ];
         root_markers = [ ".git" ];
       };
     };
@@ -79,7 +138,10 @@ let
       agent = {
         cmd = [ "lua-language-server" ];
         files = [ ".lua" ];
-        root_markers = [ ".luarc.json" ".git" ];
+        root_markers = [
+          ".luarc.json"
+          ".git"
+        ];
       };
     };
 
@@ -87,16 +149,31 @@ let
       packages = [ just-lsp ];
       agent = {
         cmd = [ "just-lsp" ];
-        files = [ "justfile" ".justfile" ".just" ];
-        root_markers = [ "justfile" ".git" ];
+        files = [
+          "justfile"
+          ".justfile"
+          ".just"
+        ];
+        root_markers = [
+          "justfile"
+          ".git"
+        ];
       };
     };
 
     docker_compose_language_service = {
       packages = [ docker-compose-language-service ];
       agent = {
-        cmd = [ "docker-compose-langserver" "--stdio" ];
-        files = [ "compose.yaml" "compose.yml" "docker-compose.yaml" "docker-compose.yml" ];
+        cmd = [
+          "docker-compose-langserver"
+          "--stdio"
+        ];
+        files = [
+          "compose.yaml"
+          "compose.yml"
+          "docker-compose.yaml"
+          "docker-compose.yml"
+        ];
         root_markers = [ ];
       };
     };
@@ -108,7 +185,18 @@ let
     emmet_language_server = {
       packages = [ emmet-language-server ];
       config = {
-        filetypes = [ "astro" "css" "eruby" "html" "javascriptreact" "less" "sass" "scss" "typescriptreact" "vue" ];
+        filetypes = [
+          "astro"
+          "css"
+          "eruby"
+          "html"
+          "javascriptreact"
+          "less"
+          "sass"
+          "scss"
+          "typescriptreact"
+          "vue"
+        ];
         init_options.includeLanguages = {
           javascriptreact = "html";
           typescriptreact = "html";

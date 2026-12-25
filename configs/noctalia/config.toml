@@ -163,17 +163,18 @@ settings_show_advanced = true
     alpha = 0.46999998949468136
     direction = "center"
 
+    [shell.screenshot]
+    directory = "/home/jonty/pictures/screenshots"
+
 [theme]
 builtin = "Nord"
 
+    [theme.templates]
+    builtin_ids = [ "luciole" ]
+    enable_builtin_templates = true
+
 [wallpaper]
-directory = "/home/jonty/.cache/wallpaper"
-
-    [wallpaper.default]
-    path = "/home/jonty/.cache/wallpaper/current.jpg"
-
-    [wallpaper.last]
-    path = "/home/jonty/.cache/wallpaper/current.jpg"
+directory = "/home/jonty/pictures/wallpapers"
 
 [widget.battery]
 display_mode = "graphic"
@@ -218,3 +219,7 @@ empty_color = "surface_variant"
 labels_only_when_occupied = true
 occupied_color = "tertiary"
 scale = 1.1000000000000001
+
+[hooks]
+started = "/etc/noctalia/wallpaper-hook"
+wallpaper_changed = "/etc/noctalia/wallpaper-hook"

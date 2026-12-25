@@ -15,13 +15,23 @@ validate:
 install *args:
     bash scripts/install.sh "$@"
 
-# Evaluate everything; warn about files flakes can't see
+# Evaluate everything; warn about files flakes can't see, fail on formatting
 check:
     #!/usr/bin/env bash
     set -euo pipefail
     untracked=$(git ls-files --others --exclude-standard)
     [[ -z $untracked ]] || { echo "untracked (invisible to the flake):"; echo "$untracked"; }
+    nix fmt -- --check
     nix flake check
+
+# Formatting + evaluate the system without building it (fast)
+check-fast: validate
+    nix fmt -- --check
+    nix build --dry-run --no-link .#nixosConfigurations.{{host}}.config.system.build.toplevel
+
+# Format every Nix file in the repo (nixfmt, via the flake's formatter)
+format:
+    nix fmt
 
 # Build only, then show what changes against the running system
 build: validate

@@ -1,0 +1,10 @@
+schema_version = 1
+
+[browser]
+always_show_tab_bar = false
+chooser_grid_icon_size = 32
+grid_icon_size = 48
+show_close_buttons = false
+show_preview = false
+single_window = true
+view_mode = "list"

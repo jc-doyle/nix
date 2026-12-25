@@ -3,7 +3,8 @@ spawn-at-startup "noctalia"
 input {
     keyboard {
         xkb {
-            options "caps:swapescape,altwin:menu_win"
+            // caps/esc are swapped in keyd (modules/base.nix), so every host and the greeter get it.
+            options "altwin:menu_win"
         }
 
         numlock
@@ -15,6 +16,7 @@ input {
         tap
         dwt
         accel-profile "flat"
+        accel-speed 0.5
         click-method "clickfinger"
     }
 
@@ -75,7 +77,7 @@ hotkey-overlay {
 }
 
 prefer-no-csd
-screenshot-path null
+screenshot-path "~/pictures/screenshots/Screenshot from %Y-%m-%d %H-%M-%S.png"
 
 window-rule {
     match is-active=false
@@ -119,6 +121,14 @@ window-rule {
 window-rule {
     geometry-corner-radius 5
     clip-to-geometry true
+}
+
+// Pulled up by Mod+Ctrl+N (pi-nvim-env): pi on the left, nvim on the right.
+workspace "nix"
+
+window-rule {
+    match app-id=r#"^(pi-env|nvim-env)$"#
+    open-on-workspace "nix"
 }
 
 // Make the wallpaper stationary, rather than moving with workspaces.

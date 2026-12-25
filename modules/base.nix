@@ -1,7 +1,22 @@
 { pkgs, ... }:
 {
+  # System-wide key remapping
+  services.keyd = {
+    enable = true;
+    keyboards.default = {
+      ids = [ "*" ];
+      settings.main = {
+        capslock = "esc";
+        esc = "capslock";
+      };
+    };
+  };
+
   nix.settings = {
-    experimental-features = [ "nix-command" "flakes" ];
+    experimental-features = [
+      "nix-command"
+      "flakes"
+    ];
     auto-optimise-store = true;
     use-xdg-base-directories = true; # ~/.local/state/nix instead of ~/.nix-profile, ~/.nix-defexpr
   };
@@ -17,11 +32,15 @@
   networking.networkmanager.enable = true;
   systemd.services.NetworkManager-wait-online.enable = false;
 
-  # Compressed swap in RAM, so memory pressure doesn't end in killed builds.
   zramSwap.enable = true;
 
   # runs prebuilt binaries (uv's pythons, npm packages)
   programs.nix-ld.enable = true;
 
-  environment.systemPackages = with pkgs; [ git vim curl just ];
+  environment.systemPackages = with pkgs; [
+    git
+    vim
+    curl
+    just
+  ];
 }

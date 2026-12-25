@@ -8,7 +8,8 @@ let
   plain =
     (iosevka.override {
       set = "Custom";
-      privateBuildPlan = (builtins.fromTOML (builtins.readFile ./build-plan.toml)).buildPlans.iosevka-custom;
+      privateBuildPlan =
+        (builtins.fromTOML (builtins.readFile ./build-plan.toml)).buildPlans.iosevka-custom;
     }).overrideAttrs
       {
         # nixpkgs runs one job per core; each needs several GB, which OOMs on 8-16GB machines

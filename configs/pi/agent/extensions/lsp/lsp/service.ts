@@ -105,51 +105,49 @@ export class LSPService {
 		timeoutMs = 3000,
 	): Promise<LSPDiagnostic[]> {
 		const client = await this.getClient(filePath);
-		if (!client) return [];
-		try {
-			await this.resyncStaleDocs(client);
+		if (!client) throw new Error(`No LSP server could be started for ${filePath}`);
 
-			if (client.hasDiagnosticProvider) {
-				const key = pathKey(filePath);
-				const state = await this.openOrUpdate(client, filePath, await fsp.readFile(filePath, "utf-8"));
-				const pull = async (): Promise<LSPDiagnostic[]> => {
-					try {
-						const result = await timedRequest(client.connection, "textDocument/diagnostic", {
-							textDocument: { uri: pathToFileURL(filePath).href },
-						}, timeoutMs);
-						return ((result as Record<string, unknown>)?.items as LSPDiagnostic[] | undefined) ?? [];
-					} catch (e) {
-						if (e instanceof TimeoutError) {
-							return [{ severity: 4 as const, message: `LSP timed out after ${timeoutMs}ms`, range: { start: { line: 0, character: 0 }, end: { line: 0, character: 0 } } }];
-						}
-						return [];
-					}
-				};
-				const items = await pull();
-				if (items.length > 0) return items;
-				// rust-analyzer's pull lags its analysis; its diagnostic/refresh request marks results final.
-				if (client.refreshSeen || state === "opened") {
-					if (await this.waitForRefresh(client, Math.min(timeoutMs, 3000))) {
-						const again = await pull();
-						return again.length > 0 ? again : (client.diagnostics.get(key) ?? []);
-					}
+		if (client.hasDiagnosticProvider) {
+			const key = pathKey(filePath);
+			const state = await this.isSynced(client, filePath)
+				? "unchanged"
+				: await this.openOrUpdate(client, filePath, await fsp.readFile(filePath, "utf-8"));
+			if (state === "none") throw new Error(`LSP server is not running for ${filePath}`);
+			const pull = async (): Promise<LSPDiagnostic[]> => {
+				const result = await timedRequest(client.connection, "textDocument/diagnostic", {
+					textDocument: { uri: pathToFileURL(filePath).href },
+				}, timeoutMs);
+				return ((result as Record<string, unknown>)?.items as LSPDiagnostic[] | undefined) ?? [];
+			};
+			const items = await pull();
+			if (items.length > 0) return items;
+			// rust-analyzer's pull lags its analysis; its diagnostic/refresh request marks results final.
+			if (client.refreshSeen || state === "opened") {
+				if (await this.waitForRefresh(client, Math.min(timeoutMs, 3000))) {
+					const again = await pull();
+					return again.length > 0 ? again : (client.diagnostics.get(key) ?? []);
 				}
-				if (client.refreshSeen) {
-					const cached = client.diagnostics.get(key);
-					if (!cached || cached.length === 0) await this.waitForDiags(client, filePath, timeoutMs);
-				} else if (!client.diagnostics.has(key)) {
-					await this.waitForDiags(client, filePath, Math.min(timeoutMs, 3000));
-				}
-				return client.diagnostics.get(key) ?? [];
 			}
+			if (client.refreshSeen) {
+				const cached = client.diagnostics.get(key);
+				if (!cached || cached.length === 0) await this.waitForDiags(client, filePath, timeoutMs);
+			} else if (!client.diagnostics.has(key)) {
+				await this.waitForDiags(client, filePath, Math.min(timeoutMs, 3000));
+			}
+			return client.diagnostics.get(key) ?? [];
+		}
 
-			// Listen before syncing so a fast server cannot publish in between.
-			client.diagnostics.delete(pathKey(filePath));
-			const published = this.waitForDiags(client, filePath, timeoutMs);
-			await this.openOrUpdate(client, filePath, await fsp.readFile(filePath, "utf-8"));
-			await published;
+		if (await this.isSynced(client, filePath)) {
 			return client.diagnostics.get(pathKey(filePath)) ?? [];
-		} catch { return []; }
+		}
+
+		// Listen before syncing so a fast server cannot publish in between.
+		client.diagnostics.delete(pathKey(filePath));
+		const published = this.waitForDiags(client, filePath, timeoutMs);
+		const state = await this.openOrUpdate(client, filePath, await fsp.readFile(filePath, "utf-8"));
+		if (state === "none") throw new Error(`LSP server is not running for ${filePath}`);
+		await published;
+		return client.diagnostics.get(pathKey(filePath)) ?? [];
 	}
 
 	async request(
@@ -318,6 +316,13 @@ export class LSPService {
 		}
 	}
 
+	private async isSynced(client: ClientEntry, filePath: string): Promise<boolean> {
+		const key = pathKey(filePath);
+		if (!client.openDocs.has(key)) return false;
+		const stat = await fsp.stat(filePath);
+		return stat.mtimeMs <= (client.syncTimes.get(key) ?? 0);
+	}
+
 	private async openOrUpdate(
 		client: ClientEntry,
 		filePath: string,
@@ -444,28 +449,11 @@ function uriToPath(uri: string): string {
 	}
 }
 
-class TimeoutError extends Error {
-	constructor(ms: number) { super(`timed out after ${ms}ms`); }
-}
-
-async function timedRequest(
+function timedRequest(
 	conn: Connection,
 	method: string,
 	params: unknown,
 	timeoutMs: number,
 ): Promise<unknown> {
-	const request = conn.sendRequest(method, params);
-	return new Promise((resolve, reject) => {
-		const timer = setTimeout(() => reject(new TimeoutError(timeoutMs)), timeoutMs);
-		request.then(
-			(result) => {
-				clearTimeout(timer);
-				resolve(result);
-			},
-			(error) => {
-				clearTimeout(timer);
-				reject(error);
-			},
-		);
-	});
+	return conn.sendRequest(method, params, timeoutMs);
 }

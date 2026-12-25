@@ -1,0 +1,8 @@
+# Base preferences. Luciole never writes this file: Settings saves to
+# settings.toml next to it, which overrides the keys below.
+schema_version = 1
+
+[browser]
+# "auto" uses the palette Noctalia's luciole template writes to colors.toml.
+color_scheme = "auto"
+terminal_command = "kitty"

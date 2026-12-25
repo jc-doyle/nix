@@ -1,7 +1,11 @@
 {
+  "$schema": "https://pi.dev/schemas/settings.schema.json",
   "theme": "base16-dark",
   "defaultProvider": "opencode-go",
   "defaultModel": "deepseek-v4.1-flash",
-  "defaultThinkingLevel": "medium",
-  "packages": []
+  "defaultThinkingLevel": "low",
+  "hideThinkingBlock": true,
+  "defaultTools": ["+grep", "+find", "+ls"],
+  "packages": [],
+  "lastChangelogVersion": "1.8.0"
 }

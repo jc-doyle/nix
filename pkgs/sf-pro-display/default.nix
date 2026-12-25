@@ -11,9 +11,16 @@ let
     hash = "sha256-CtitFyghLPSBIGyYseX4r+bo2XPhTRw30SXW5Uma1u0=";
   };
 in
-runCommand "sf-pro-display" { nativeBuildInputs = [ _7zz cpio ]; } ''
-  7zz x ${src} SFProFonts.pkg
-  7zz x SFProFonts.pkg SFProFontsPackage.pkg/Payload
-  gzip -dc SFProFontsPackage.pkg/Payload | cpio -idm --quiet '*/SF-Pro-Display-*'
-  install -Dm444 -t $out/share/fonts/opentype Library/Fonts/SF-Pro-Display-*.otf
-''
+runCommand "sf-pro-display"
+  {
+    nativeBuildInputs = [
+      _7zz
+      cpio
+    ];
+  }
+  ''
+    7zz x ${src} SFProFonts.pkg
+    7zz x SFProFonts.pkg SFProFontsPackage.pkg/Payload
+    gzip -dc SFProFontsPackage.pkg/Payload | cpio -idm --quiet '*/SF-Pro-Display-*'
+    install -Dm444 -t $out/share/fonts/opentype Library/Fonts/SF-Pro-Display-*.otf
+  ''

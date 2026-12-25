@@ -23,6 +23,7 @@ export async function launchLSP(cmd: string[], cwd: string): Promise<LSPProcess>
 		proc.kill();
 		throw new Error(`Failed to spawn LSP: ${command}`);
 	}
+	proc.stderr.resume();
 
 	await new Promise<void>((resolve, reject) => {
 		proc.once("error", (err) => reject(new Error(`LSP spawn error: ${err.message}`)));

@@ -1,5 +1,10 @@
 # Shell, editor and toolchains. Projects pin their own versions in a flake devShell (loaded by direnv).
-{ config, pkgs, link, ... }:
+{
+  config,
+  pkgs,
+  link,
+  ...
+}:
 let
   # drop pure's blank line before each prompt
   pure = pkgs.pure-prompt.overrideAttrs {
@@ -49,6 +54,15 @@ in
     nix-direnv.enable = true;
   };
 
+  # Also bound read-only into pi's sandbox (agents.nix) for commit identity.
+  programs.git = {
+    enable = true;
+    settings.user = {
+      name = "JC-Doyle";
+      email = "doyle.jonty@gmail.com";
+    };
+  };
+
   xdg.configFile = {
     "zsh".source = link "zsh";
     "nvim".source = link "nvim";
@@ -60,7 +74,8 @@ in
     "zsh/plugins/pure".source = "${pure}/share/zsh/site-functions";
     "zsh/plugins/zsh-vi-mode".source = "${pkgs.zsh-vi-mode}/share/zsh-vi-mode";
     "zsh/plugins/zsh-autosuggestions".source = "${pkgs.zsh-autosuggestions}/share/zsh-autosuggestions";
-    "zsh/plugins/zsh-syntax-highlighting".source = "${pkgs.zsh-syntax-highlighting}/share/zsh-syntax-highlighting";
+    "zsh/plugins/zsh-syntax-highlighting".source =
+      "${pkgs.zsh-syntax-highlighting}/share/zsh-syntax-highlighting";
     "zsh/plugins/zsh-history-substring-search".source =
       "${pkgs.zsh-history-substring-search}/share/zsh-history-substring-search";
   };

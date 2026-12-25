@@ -13,7 +13,7 @@ Cache location: `~/.cache/librarian/<host>/<org>/<repo>`
 | Tool | Purpose |
 |------|---------|
 | `repo_list` | Show everything already in cache — always call this first |
-| `repo_checkout` | Clone or update a repo, returns its local path + file tree |
+| `repo_checkout` | Clone or update a repo and return its local path |
 | `repo_search` | Ripgrep across one or all cached repos |
 
 ## Standard workflow
@@ -34,9 +34,6 @@ repo_checkout("owner/repo")
 repo_checkout("https://github.com/owner/repo")
 repo_checkout("git@github.com:owner/repo.git")
 ```
-
-`repo_checkout` returns the local path and a two-level file tree so you immediately
-understand the project layout.
 
 Force a refresh even if not stale:
 ```

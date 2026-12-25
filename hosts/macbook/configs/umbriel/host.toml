@@ -1,6 +1,0 @@
-# The noctalia bar fills the 32px notch row.
-[layout.struts]
-top = 42
-
-[output.eDP-1]
-scale = 1.25

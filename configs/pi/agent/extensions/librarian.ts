@@ -13,7 +13,11 @@
  * safety gate on every fetch.
  */
 
-import type { ExecResult, ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import {
+  truncateHead,
+  type ExecResult,
+  type ExtensionAPI,
+} from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
@@ -23,7 +27,8 @@ import { dirname, join } from "node:path";
 // Constants
 // ─────────────────────────────────────────────────────────────────────────────
 
-const CACHE_ROOT = join(homedir(), ".cache", "librarian");
+// The sandbox home is ephemeral; agents.nix points this at a rw mount.
+const CACHE_ROOT = process.env.LIBRARIAN_CACHE || join(homedir(), ".cache", "librarian");
 const DEFAULT_HOST = "github.com";
 const UPDATE_INTERVAL = 300; // seconds (5 min)
 const LAST_FETCH_FILE = ".git/librarian-last-fetch";
@@ -42,6 +47,12 @@ interface ParsedRepo {
   host: string;
   org: string;
   repo: string;
+}
+
+interface RepoSearchDetails {
+  matchCount: number;
+  searchRoots: string[];
+  truncated?: boolean;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -185,9 +196,6 @@ function listCachedRepos(): Array<{ host: string; org: string; repo: string; pat
       const orgDir = join(hostDir, org);
       if (!statSync(orgDir).isDirectory()) continue;
       for (const repo of readdirSync(orgDir)) {
-        const repoDir = join(orgDir, org, repo);
-        // handle nested org (e.g. github.com/my-org/my-repo)
-        // the actual path is CACHE_ROOT/host/org/repo
         const repoPath = join(orgDir, repo);
         if (!existsSync(join(repoPath, ".git"))) continue;
         const lf = lastFetchEpoch(repoPath);
@@ -364,14 +372,15 @@ export default function (pi: ExtensionAPI) {
       fileType: Type.Optional(Type.String({ description: "File type filter, e.g. 'ts', 'py', 'rs', 'go'" })),
       context: Type.Optional(Type.Number({ description: "Lines of context around matches (default: 3)" })),
       caseSensitive: Type.Optional(Type.Boolean({ description: "Case-sensitive search (default: false)" })),
-      maxResults: Type.Optional(Type.Number({ description: "Max results to return (default: 30)" })),
+      maxResults: Type.Optional(Type.Number({ description: "Max matches per file (default: 30)" })),
     }),
 
     async execute(_id, params, signal) {
       if (!existsSync(CACHE_ROOT)) {
+        const details: RepoSearchDetails = { matchCount: 0, searchRoots: [] };
         return {
           content: [{ type: "text", text: "Cache is empty. Run repo_checkout first." }],
-          details: { matchCount: 0, searchRoots: [] as string[] },
+          details,
         };
       }
 
@@ -409,13 +418,27 @@ export default function (pi: ExtensionAPI) {
 
       args.push("--", params.pattern, ...searchRoots);
 
-      const result = await pi.exec("rg", args, { signal, timeout: 30_000 });
-      const output = result.stdout.trim() || "(no matches found)";
+      const result = await pi.exec("rg", args, { signal, timeout: 30_000, maxBuffer: 2 * 1024 * 1024 });
+      if (result.truncated) throw new Error("Search output exceeded 2 MiB; narrow the query or repository set.");
+      if (result.code !== 0 && result.code !== 1) {
+        throw new Error(result.stderr.trim() || `ripgrep failed with exit code ${result.code}`);
+      }
+      const output = result.stdout.trim();
       const matchCount = (output.match(/^\d+:/gm) ?? []).length;
 
+      // Bound what reaches the model; a broad query can match thousands of lines.
+      const truncated = truncateHead(output || "(no matches found)", {
+        maxBytes: 16_000,
+        maxLines: 500,
+      });
+      const body = truncated.truncated
+        ? `${truncated.content}\n\n[Output truncated; narrow the pattern, name a repo, or raise maxResults]`
+        : truncated.content;
+
+      const details: RepoSearchDetails = { matchCount, searchRoots, truncated: truncated.truncated };
       return {
-        content: [{ type: "text", text: `Found ${matchCount} match(es) for "${params.pattern}":\n\n${output}` }],
-        details: { matchCount, searchRoots },
+        content: [{ type: "text", text: `Found ${matchCount} match(es) for "${params.pattern}":\n\n${body}` }],
+        details,
       };
     },
   });

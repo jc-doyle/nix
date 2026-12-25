@@ -15,6 +15,7 @@ binds {
 
     // Suggested binds for running programs: terminal, app launcher, screen locker.
     Mod+Return hotkey-overlay-title="Open Terminal" { spawn "kitty"; }
+    Mod+e { spawn "luciole"; }
     Mod+Backslash { spawn-sh "noctalia msg panel-toggle launcher"; }
     Mod+Escape { spawn-sh "noctalia msg panel-toggle control-center"; }
     Ctrl+Shift+L { spawn-sh "noctalia msg session lock"; }

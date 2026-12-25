@@ -17,6 +17,36 @@ import { type LSPDiagnostic, LSPService } from "./lsp/service.js";
 let service: LSPService | undefined;
 
 const TIMEOUT_MS = 15_000;
+const MAX_DIAGNOSTICS = 200;
+const MAX_COMPLETION_ITEMS = 100;
+const MAX_SYMBOL_ITEMS = 200;
+const MAX_LOCATIONS = 200;
+const LSP_ACTIONS = [
+	"hover",
+	"definition",
+	"declaration",
+	"implementation",
+	"type_definition",
+	"references",
+	"completion",
+	"signature_help",
+	"document_highlights",
+	"document_symbols",
+	"workspace_symbols",
+] as const;
+type LspAction = (typeof LSP_ACTIONS)[number];
+
+interface DiagnosticsDetails {
+	file: string;
+	diagnostics: LSPDiagnostic[];
+	total?: number;
+	truncated?: boolean;
+	error?: string;
+}
+
+function errorMessage(error: unknown): string {
+	return error instanceof Error ? error.message : String(error);
+}
 
 /** Errors and warnings, one per line; empty when there are none. */
 function formatDiagnostics(diags: LSPDiagnostic[]): string {
@@ -24,6 +54,42 @@ function formatDiagnostics(diags: LSPDiagnostic[]): string {
 		.filter((d) => d.severity <= 2)
 		.map((d) => `L${d.range.start.line + 1}:${d.range.start.character + 1} ${severityLabel(d.severity)}: ${d.message}`)
 		.join("\n");
+}
+
+function diagnosticOutput(diags: LSPDiagnostic[]) {
+	const diagnostics = diags.slice(0, MAX_DIAGNOSTICS);
+	const formatted = formatDiagnostics(diagnostics);
+	const truncated = truncateHead(formatted, { maxBytes: 16_000, maxLines: 300 });
+	const notes: string[] = [];
+	if (formatted && diags.length > diagnostics.length) {
+		notes.push(`[${diags.length - diagnostics.length} diagnostics omitted]`);
+	}
+	if (formatted && truncated.truncated) notes.push("[Diagnostic output truncated]");
+	return {
+		diagnostics,
+		total: diags.length,
+		truncated: diags.length > diagnostics.length || truncated.truncated,
+		text: [truncated.content, ...notes].filter(Boolean).join("\n"),
+	};
+}
+
+function limitResultItems(result: unknown, action: LspAction): { result: unknown; omitted: number } {
+	const broad = action === "completion" || action === "document_symbols" || action === "workspace_symbols";
+	if (!broad) return { result, omitted: 0 };
+	const limit = action === "completion" ? MAX_COMPLETION_ITEMS : MAX_SYMBOL_ITEMS;
+	if (Array.isArray(result)) {
+		return { result: result.slice(0, limit), omitted: Math.max(0, result.length - limit) };
+	}
+	if (action === "completion" && typeof result === "object" && result !== null && "items" in result) {
+		const items = (result as { items?: unknown }).items;
+		if (Array.isArray(items)) {
+			return {
+				result: { ...result, items: items.slice(0, limit) },
+				omitted: Math.max(0, items.length - limit),
+			};
+		}
+	}
+	return { result, omitted: 0 };
 }
 
 function formatLocations(
@@ -37,7 +103,7 @@ function formatLocations(
 	) return undefined;
 
 	const values = Array.isArray(result) ? result : result == null ? [] : [result];
-	const locations = values.flatMap((value) => {
+	const locations = values.slice(0, MAX_LOCATIONS).flatMap((value) => {
 		if (typeof value !== "object" || value === null) return [];
 		const item = value as {
 			uri?: string;
@@ -53,7 +119,9 @@ function formatLocations(
 		try { target = fileURLToPath(uri); } catch { /* non-file URI */ }
 		return [`${path.relative(cwd, target)}:${position.line + 1}:${position.character + 1}`];
 	});
-	return locations.length > 0 ? locations.join("\n") : undefined;
+	if (locations.length === 0) return undefined;
+	const omitted = values.length > MAX_LOCATIONS ? `\n[${values.length - MAX_LOCATIONS} locations omitted]` : "";
+	return locations.join("\n") + omitted;
 }
 
 function severityLabel(s: number): string {
@@ -97,13 +165,27 @@ export default function (pi: ExtensionAPI) {
 				);
 			}
 
-			const diags = await current.getDiagnostics(filePath, TIMEOUT_MS);
-			const text = formatDiagnostics(diags) || "✓ no issues";
-
-			return {
-				content: [{ type: "text", text }],
-				details: { file: filePath, diagnostics: diags },
-			};
+			try {
+				const output = diagnosticOutput(await current.getDiagnostics(filePath, TIMEOUT_MS));
+				const details: DiagnosticsDetails = {
+					file: filePath,
+					diagnostics: output.diagnostics,
+					total: output.total,
+					truncated: output.truncated,
+				};
+				return {
+					content: [{ type: "text", text: output.text || "✓ no errors or warnings" }],
+					details,
+				};
+			} catch (error) {
+				const message = `LSP diagnostics unavailable for ${filePath}: ${errorMessage(error)}`;
+				const details: DiagnosticsDetails = { file: filePath, diagnostics: [], error: message };
+				return {
+					content: [{ type: "text", text: message }],
+					details,
+					isError: true,
+				};
+			}
 		},
 
 		renderCall(args, theme) {
@@ -116,15 +198,8 @@ export default function (pi: ExtensionAPI) {
 		},
 
 		renderResult(result, { expanded }, theme) {
-			const details = result.details as
-				| {
-						diagnostics: Array<{
-							severity: number;
-							message: string;
-							range: { start: { line: number } };
-						}>;
-				  }
-				| undefined;
+			const details = result.details as DiagnosticsDetails | undefined;
+			if (details?.error) return new Text(theme.fg("error", details.error), 0, 0);
 			const diags = details?.diagnostics ?? [];
 			const errors = diags.filter((d) => d.severity === 1).length;
 			const warnings = diags.filter((d) => d.severity === 2).length;
@@ -140,6 +215,7 @@ export default function (pi: ExtensionAPI) {
 			if (info > 0) parts.push(theme.fg("dim", `${info} info`));
 
 			let line = parts.join(" ");
+			if (details?.truncated) line += theme.fg("dim", " (truncated)");
 
 			if (expanded) {
 				for (const d of diags.filter((d) => d.severity <= 2)) {
@@ -165,19 +241,7 @@ export default function (pi: ExtensionAPI) {
 			"Use lsp definition, references, implementation, or workspace_symbols to locate code before reading or searching whole files; use hover or type_definition for focused symbol details.",
 		],
 		parameters: Type.Object({
-			action: StringEnum([
-				"hover",
-				"definition",
-				"declaration",
-				"implementation",
-				"type_definition",
-				"references",
-				"completion",
-				"signature_help",
-				"document_highlights",
-				"document_symbols",
-				"workspace_symbols",
-			] as const),
+			action: StringEnum(LSP_ACTIONS),
 			path: Type.String({ description: "Source file path; anchor file for workspace_symbols" }),
 			line: Type.Optional(Type.Integer({ minimum: 0, description: "Zero-based line" })),
 			character: Type.Optional(Type.Integer({ minimum: 0, description: "Zero-based character" })),
@@ -186,6 +250,7 @@ export default function (pi: ExtensionAPI) {
 		async execute(_id, params, _signal, _onUpdate, ctx) {
 			const current = service;
 			if (!current) throw new Error("LSP service not started — no active session");
+			const action = params.action as LspAction;
 			const filePath = path.resolve(ctx.cwd, params.path.replace(/^@/, ""));
 			if (getServersForFile(filePath).length === 0) {
 				throw new Error(`No LSP server registered for extension: ${path.extname(filePath)}`);
@@ -194,7 +259,7 @@ export default function (pi: ExtensionAPI) {
 			const textDocument = { uri: pathToFileURL(filePath).href };
 			let method: string;
 			let request: Record<string, unknown>;
-			const positionMethods: Partial<Record<typeof params.action, string>> = {
+			const positionMethods: Partial<Record<LspAction, string>> = {
 				hover: "textDocument/hover",
 				definition: "textDocument/definition",
 				declaration: "textDocument/declaration",
@@ -205,7 +270,7 @@ export default function (pi: ExtensionAPI) {
 				signature_help: "textDocument/signatureHelp",
 				document_highlights: "textDocument/documentHighlight",
 			};
-			const positionMethod = positionMethods[params.action];
+			const positionMethod = positionMethods[action];
 			if (positionMethod) {
 				if (params.line === undefined || params.character === undefined) {
 					throw new Error(`${params.action} requires zero-based line and character`);
@@ -230,16 +295,15 @@ export default function (pi: ExtensionAPI) {
 			}
 
 			const result = await current.request(filePath, method, request, TIMEOUT_MS);
-			const compact = formatLocations(result, params.action, ctx.cwd, filePath);
-			const output = compact ?? (
+			const compact = formatLocations(result, action, ctx.cwd, filePath);
+			const limited = limitResultItems(result, action);
+			const rendered = compact ?? (
 				result == null || (Array.isArray(result) && result.length === 0)
 					? "No results"
-					: JSON.stringify(result, null, 2) ?? "No results"
+					: JSON.stringify(limited.result, null, 2) ?? "No results"
 			);
-			const broadResult =
-				params.action === "completion" ||
-				params.action === "document_symbols" ||
-				params.action === "workspace_symbols";
+			const output = limited.omitted > 0 ? `${rendered}\n[${limited.omitted} items omitted]` : rendered;
+			const broadResult = action === "completion" || action === "document_symbols" || action === "workspace_symbols";
 			const truncated = truncateHead(output, {
 				maxBytes: broadResult ? 8_000 : Math.min(DEFAULT_MAX_BYTES, 16_000),
 				maxLines: broadResult ? 300 : Math.min(DEFAULT_MAX_LINES, 500),
@@ -274,8 +338,13 @@ export default function (pi: ExtensionAPI) {
 
 		if (getServersForFile(filePath).length === 0) return;
 
-		const text = formatDiagnostics(await current.getDiagnostics(filePath, 3000));
-		if (!text) return;
-		return { content: [...event.content, { type: "text", text }] };
+		try {
+			const output = diagnosticOutput(await current.getDiagnostics(filePath, 3000));
+			if (!output.text) return;
+			return { content: [...event.content, { type: "text", text: output.text }] };
+		} catch (error) {
+			const text = `LSP diagnostics unavailable for ${filePath}: ${errorMessage(error)}`;
+			return { content: [...event.content, { type: "text", text }] };
+		}
 	});
 }

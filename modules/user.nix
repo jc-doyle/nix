@@ -1,12 +1,20 @@
 # The one user (name set in flake.nix), plus home-manager. Hosts pick home modules via
 # home-manager.users.${user}.imports.
-{ inputs, pkgs, user, ... }:
+{
+  inputs,
+  pkgs,
+  user,
+  ...
+}:
 {
   imports = [ inputs.home-manager.nixosModules.home-manager ];
 
   users.users.${user} = {
     isNormalUser = true;
-    extraGroups = [ "wheel" "networkmanager" ];
+    extraGroups = [
+      "wheel"
+      "networkmanager"
+    ];
     shell = pkgs.zsh;
   };
 

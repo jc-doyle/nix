@@ -3,6 +3,9 @@
  * extension has no npm dependencies.
  */
 
+const MAX_MESSAGE_BYTES = 16 * 1024 * 1024;
+const MAX_HEADER_BYTES = 8 * 1024;
+
 type Message = {
 	id?: number | string | null;
 	method?: string;
@@ -38,6 +41,7 @@ export class Connection {
 
 	listen(): void {
 		this.input.on("data", (chunk: Buffer) => {
+			if (this.closed) return;
 			this.buffer = Buffer.concat([this.buffer, chunk]);
 			this.drain();
 		});
@@ -47,13 +51,28 @@ export class Connection {
 		this.output.on("error", (err) => this.errorHandler?.(err));
 	}
 
-	sendRequest(method: string, params?: unknown): Promise<unknown> {
+	sendRequest(method: string, params?: unknown, timeoutMs?: number): Promise<unknown> {
 		const id = this.nextId++;
 		return new Promise((resolve, reject) => {
-			this.pending.set(id, { resolve, reject });
+			const timer = timeoutMs === undefined ? undefined : setTimeout(() => {
+				this.pending.delete(id);
+				try { this.sendNotification("$/cancelRequest", { id }); } catch { /* closed */ }
+				reject(new Error(`LSP request ${method} timed out after ${timeoutMs}ms`));
+			}, timeoutMs);
+			this.pending.set(id, {
+				resolve: (value) => {
+					if (timer) clearTimeout(timer);
+					resolve(value);
+				},
+				reject: (error) => {
+					if (timer) clearTimeout(timer);
+					reject(error);
+				},
+			});
 			try {
 				this.write({ id, method, params });
 			} catch (err) {
+				if (timer) clearTimeout(timer);
 				this.pending.delete(id);
 				reject(err);
 			}
@@ -89,12 +108,14 @@ export class Connection {
 		this.closed = true;
 		for (const { reject } of this.pending.values()) reject(new Error("LSP connection closed"));
 		this.pending.clear();
+		this.buffer = Buffer.alloc(0);
 		this.closeHandler?.();
 	}
 
 	private write(message: Message): void {
 		if (this.closed) throw new Error("LSP connection closed");
 		const body = Buffer.from(JSON.stringify({ jsonrpc: "2.0", ...message }), "utf8");
+		if (body.length > MAX_MESSAGE_BYTES) throw new Error("LSP message exceeds 16 MiB");
 		this.output.write(`Content-Length: ${body.length}\r\n\r\n`);
 		this.output.write(body);
 	}
@@ -102,14 +123,26 @@ export class Connection {
 	private drain(): void {
 		for (;;) {
 			const headerEnd = this.buffer.indexOf("\r\n\r\n");
-			if (headerEnd < 0) return;
+			if (headerEnd < 0) {
+				if (this.buffer.length > MAX_HEADER_BYTES) this.fail(new Error("LSP header exceeds 8 KiB"));
+				return;
+			}
+			if (headerEnd > MAX_HEADER_BYTES) {
+				this.fail(new Error("LSP header exceeds 8 KiB"));
+				return;
+			}
 			const length = /content-length:\s*(\d+)/i.exec(this.buffer.subarray(0, headerEnd).toString("ascii"));
 			const bodyStart = headerEnd + 4;
 			if (!length) {
 				this.buffer = this.buffer.subarray(bodyStart);
 				continue;
 			}
-			const bodyEnd = bodyStart + Number(length[1]);
+			const contentLength = Number(length[1]);
+			if (contentLength > MAX_MESSAGE_BYTES) {
+				this.fail(new Error("LSP message exceeds 16 MiB"));
+				return;
+			}
+			const bodyEnd = bodyStart + contentLength;
 			if (this.buffer.length < bodyEnd) return;
 			const body = this.buffer.subarray(bodyStart, bodyEnd).toString("utf8");
 			this.buffer = this.buffer.subarray(bodyEnd);
@@ -119,6 +152,11 @@ export class Connection {
 				this.errorHandler?.(err);
 			}
 		}
+	}
+
+	private fail(error: Error): void {
+		this.errorHandler?.(error);
+		this.close();
 	}
 
 	private dispatch(message: Message): void {

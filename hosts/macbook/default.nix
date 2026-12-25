@@ -6,6 +6,7 @@
     ../../modules/base.nix
     ../../modules/desktop.nix
     ../../modules/user.nix
+    ../../modules/vpn.nix
   ];
 
   home-manager.users.${user}.imports = [
@@ -32,6 +33,16 @@
   boot.loader.efi.canTouchEfiVariables = false;
 
   networking.hostName = "macbook";
+
+  # The MacBook keyboard has no Delete key; Shift+Backspace sends Delete.
+  services.keyd.keyboards.default.settings.shift.backspace = "delete";
+
+  # Asahi only supports s2idle, which drains ~2%/h while suspended. Ignore lid
+  # close so Noctalia's idle timer keeps running and powers the machine off.
+  services.logind.settings.Login = {
+    HandleLidSwitch = "ignore";
+    HandleLidSwitchExternalPower = "ignore";
+  };
 
   # Filled in by `just install`. Never change it afterwards.
   system.stateVersion = "27.05";

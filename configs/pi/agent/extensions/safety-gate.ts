@@ -74,7 +74,11 @@ export default function (pi: ExtensionAPI) {
 		{ pattern: /\b(chmod|chown)\b.*777/, desc: "world-writable permissions" },
 		{ pattern: /\bcurl\b.*\|\s*(ba?sh|zsh|sh)\b/, desc: "pipe URL to shell" },
 		{ pattern: /\bwget\b.*\|\s*(ba?sh|zsh|sh)\b/, desc: "pipe URL to shell" },
-		{ pattern: /(^|[|;&\s])\s*eval\s/, desc: "eval execution" },
+		// Match eval as a command, so `nix eval` and `just eval` are not flagged.
+		{
+			pattern: /(^|[|;&(`{]|\$\(|\b(?:then|do|else|time|sudo|command|exec|builtin|xargs)\s+)\s*eval\b/m,
+			desc: "shell eval",
+		},
 		{ pattern: /:\(\)\s*\{.*:\s*\|.*:.*&.*\}.*:/, desc: "fork bomb" },
 		{ pattern: /\bdd\b.*\bof=\/dev\//, desc: "raw device write" },
 		{ pattern: />\s*\/dev\/sd[a-z]/, desc: "write to block device" },
@@ -88,15 +92,31 @@ export default function (pi: ExtensionAPI) {
 		{ pattern: /\bnpm\s+publish\b/, desc: "publish package" },
 		{ pattern: /\bdocker\s+system\s+prune/, desc: "docker prune all" },
 		{ pattern: /\bsystemctl\s+(stop|disable|mask)\b/, desc: "stop/disable service" },
+		// Destructive on this repo-backed host.
+		{ pattern: /\bnixos-rebuild\b/, desc: "rebuild or switch the system" },
+		{ pattern: /\bhome-manager\s+(switch|boot)\b/, desc: "activate a home-manager generation" },
+		{ pattern: /\bjust\s+(switch|test|install)\b/, desc: "activate or install the system" },
+		{ pattern: /\bnix\s+store\s+(delete|gc)\b/, desc: "delete store paths" },
+		{ pattern: /\bnix-collect-garbage\b/, desc: "garbage-collect the store" },
+		{ pattern: /\bnix\s+profile\s+(remove|delete)\b/, desc: "remove a profile package" },
 	];
 
 	// Hard-blocked bash writes to sensitive paths — always rejected, no prompt
 	const dangerousBashWrites = [
-		{ pattern: />\s*\S*\.env(?!\.example)(\b|$)/, desc: "redirect into .env file" },
+		{ pattern: />>?\s*\S*\.env(?!\.example)(\b|$)/, desc: "redirect into .env file" },
 		{ pattern: /\btee\s+\S*\.env(?!\.example)(\b|$)/, desc: "tee into .env file" },
 		{ pattern: /\b(cp|mv)\s+\S+\s+\S*\.env(?!\.example)(\b|$)/, desc: "copy/move to .env file" },
-		{ pattern: />\s*\S*\.(pem|key)(\s|$)/, desc: "redirect into key file" },
+		{ pattern: />>?\s*\S*\.(pem|key)(\s|$)/, desc: "redirect into key file" },
 		{ pattern: /\btee\s+\S*\.(pem|key)(\s|$)/, desc: "tee into key file" },
+		// pi's resources are mounted read-only; refuse to shadow them from inside.
+		{
+			pattern: /\b(rm|mv|ln|cp)\b[^\n]*\/pi\/agent\/(extensions|skills|themes)/,
+			desc: "replace pi's resources",
+		},
+		{
+			pattern: />>?\s*\S*\/pi\/agent\/(extensions|skills|themes)/,
+			desc: "write into pi's resources",
+		},
 	];
 
 	// ────────────────────────────────────────────────────────────────
@@ -106,6 +126,7 @@ export default function (pi: ExtensionAPI) {
 	// Write: hard-blocked — always rejected, no prompt
 	const hardBlockedWritePaths = [
 		{ pattern: /\.env($|\.(?!example|sample))/, desc: ".env file" },
+		{ pattern: /(^|\/)\.config\/pi\/agent\/(extensions|skills|themes)(\/|$)/, desc: "pi's resources" },
 		{ pattern: /\.dev\.vars($|\.)/, desc: ".dev.vars file" },
 		{ pattern: /(^|\/)\.git\//, desc: "git internals" },
 		{ pattern: /(^|\/)\.ssh\//, desc: ".ssh directory" },
@@ -147,7 +168,6 @@ export default function (pi: ExtensionAPI) {
 
 	pi.on("tool_call", async (event, ctx) => {
 		if (event.toolName !== "bash") return undefined;
-		if (!ctx.hasUI) return { block: true, reason: "Bash blocked in non-interactive mode" };
 
 		const raw = (event.input.command as string) || "";
 		const stripped = stripShellComments(raw);
@@ -156,7 +176,7 @@ export default function (pi: ExtensionAPI) {
 		// Hard-block bash writes to sensitive paths — no prompt
 		for (const { pattern, desc } of dangerousBashWrites) {
 			if (pattern.test(stripped)) {
-				ctx.ui.notify(`🚫 Blocked bash write to protected path: ${desc}`, "warning");
+				if (ctx.hasUI) ctx.ui.notify(`🚫 Blocked bash write to protected path: ${desc}`, "warning");
 				return { block: true, reason: `Bash writes to protected path: ${desc}` };
 			}
 		}
@@ -166,6 +186,10 @@ export default function (pi: ExtensionAPI) {
 		if (dangers.length === 0) return undefined; // safe — run silently
 
 		const dangerLabel = dangers.map(d => d.desc).join(", ");
+
+		// No prompt available: refuse rather than run unconfirmed.
+		if (!ctx.hasUI) return { block: true, reason: `Needs confirmation (${dangerLabel}) but no UI` };
+
 		const display = raw.length > 300 ? raw.slice(0, 300) + "\n  ..." : raw;
 
 		const choice = await ctx.ui.select(
@@ -184,7 +208,6 @@ export default function (pi: ExtensionAPI) {
 
 	pi.on("tool_call", async (event, ctx) => {
 		if (event.toolName !== "write" && event.toolName !== "edit") return undefined;
-		if (!ctx.hasUI) return { block: true, reason: "File write blocked in non-interactive mode" };
 
 		const filePath = (event.input.path as string) || "";
 		const normalised = normalize(filePath).replace(/\\/g, "/");
@@ -193,13 +216,14 @@ export default function (pi: ExtensionAPI) {
 		// Hard-block — no prompt
 		const hardMatch = hardBlockedWritePaths.find(({ pattern }) => pattern.test(normalised));
 		if (hardMatch) {
-			ctx.ui.notify(`🚫 Blocked ${action.toLowerCase()} to ${hardMatch.desc}: ${filePath}`, "warning");
+			if (ctx.hasUI) ctx.ui.notify(`🚫 Blocked ${action.toLowerCase()} to ${hardMatch.desc}: ${filePath}`, "warning");
 			return { block: true, reason: `Protected path: ${hardMatch.desc}` };
 		}
 
 		// Soft-block lockfiles — confirm once
 		const softMatch = softBlockedWritePaths.find(({ pattern }) => pattern.test(normalised));
 		if (softMatch) {
+			if (!ctx.hasUI) return { block: true, reason: `Needs confirmation (${softMatch.desc}) but no UI` };
 			const ok = await ctx.ui.confirm(
 				`⚠️ Modifying ${softMatch.desc}`,
 				`Allow ${action.toLowerCase()} to ${filePath}?`,
@@ -217,7 +241,6 @@ export default function (pi: ExtensionAPI) {
 
 	pi.on("tool_call", async (event, ctx) => {
 		if (event.toolName !== "read") return undefined;
-		if (!ctx.hasUI) return undefined;
 
 		const filePath = (event.input.path as string) || "";
 		const normalised = normalize(filePath).replace(/\\/g, "/");
@@ -225,6 +248,8 @@ export default function (pi: ExtensionAPI) {
 		// Only prompt if the file matches a sensitive pattern
 		const sensitiveMatch = sensitiveReadPaths.find(({ pattern }) => pattern.test(normalised));
 		if (!sensitiveMatch) return undefined; // non-sensitive — read silently
+
+		if (!ctx.hasUI) return { block: true, reason: `Sensitive file (${sensitiveMatch.desc}) without a UI` };
 
 		const choice = await ctx.ui.select(
 			`🔑 Reading sensitive file (${sensitiveMatch.desc}):\n\n  ${filePath}\n`,
